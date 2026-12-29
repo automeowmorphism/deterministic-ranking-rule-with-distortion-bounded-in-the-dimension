@@ -33,11 +33,12 @@
 \newcommand{\eps}{\varepsilon}
 
 \title[A deterministic ranking rule for linear utilities]{A deterministic voting rule that sees only rankings and has distortion bounded in the dimension for linear utilities}
-\thanks{The proofs were found by GPT-6.3 Astra of OpenAI, with one bound sharpened by Claude Opus 5.6 of Anthropic, and checked, completed and formalized in Lean by Claude Opus 5.5 of Anthropic, which also wrote this paper. Section~\ref{sec:ai} says what each contributed. The results have not been peer reviewed.}
+\thanks{GPT-6.3 Astra of OpenAI found the rules, the upper bounds, the lower bound with ties and the idea of the perturbation to strict utilities, with proofs or sketches on paper, and wrote the formal statements except the one for Theorem~\ref{main}(i). Claude Opus 5.6 of Anthropic sharpened the bound of Theorem~\ref{main}(i) and revised this paper. Claude Opus 5.5 of Anthropic checked the proofs, wrote the explicit perturbation of Section~\ref{sec:strict} and the proof for the Copeland rule in Section~\ref{sec:two}, wrote the formal statement of Theorem~\ref{main}(i) and the formal proofs in Lean, and wrote this paper. The results have not been peer reviewed.}
 \date{December 2026}
 \subjclass[2020]{Primary 91B12; Secondary 91B14, 68T01}
 \keywords{distortion, linear social choice, deterministic voting rules, ordinal preferences}
 
+\makeatletter\@beginparpenalty=10000 \makeatother
 \begin{document}
 
 \begin{abstract}
@@ -54,7 +55,7 @@ In the study of distortion, voters have cardinal utilities for the candidates, b
 \]
 the utility of voter $i$ for candidate $j$ is the inner product $u_i(j)=\langle v_i,c_j\rangle$ of their positions, and every voter is a nonnegative linear combination of the candidates, that is, lies in the cone they span \cite[Section~2]{GKV}. Rankings are consistent with utilities, with ties broken arbitrarily.
 
-Their maximum coordinate plurality rule has distortion $O(d^3)$ \cite[Theorem~3]{GKV}, but it needs the positions of the candidates. They left open whether the distortion of a deterministic rule that sees only the rankings can be bounded by a function of $d$ \cite[Conclusion]{GKV}. We show that it can.
+Their maximum coordinate plurality rule has distortion $O(d^3)$ \cite[Theorem~3]{GKV}, but it needs the positions of the candidates. They left open whether the distortion of a deterministic rule that sees only the rankings can be bounded by a function of $d$ \cite[Conclusion]{GKV}. It can.
 
 Write $\dist_d(f)$ for the distortion in dimension $d$ of a deterministic rule $f$, which sees the numbers of voters and candidates and the rankings (Section~\ref{sec:model}). We write $\sdist_d(f)$ for the same worst case taken only over realizations in which no voter is indifferent between two candidates.
 
@@ -89,7 +90,7 @@ The proofs of Theorem~\ref{main}(i) and~(ii) have two parts. The first is about 
 The lower bound (Section~\ref{sec:lower}) uses one profile of $2^{d-1}$ voters and $2^{d-1}$ candidates, both labelled by the numbers below $2^{d-1}$: voter $y$ ranks the candidates by the binary exclusive or $a\xor y$. Whatever candidate $x$ the rule chooses, we place voter $x$ at the centre of the simplex, candidate $x$ at a vertex of its own, and every other voter and candidate $a$ at the vertex given by the highest bit of $a\xor x$, and $x$ gets welfare $1/d$ while some candidate gets at least $2^{d-2}+1/d$. In this instance some voters are indifferent between candidates. In Section~\ref{sec:strict} we perturb it, using a parameter $0<\delta\le\frac12$, so that all utilities are strict and still realize the profile, and the ratio of welfares is at least a number $R(\delta)$ that tends to $1+d\,2^{d-2}$ as $\delta\to0$. Theorem~\ref{two} is proved in Section~\ref{sec:two}: in dimension two, writing $t_i$ for the first coordinate of voter $i$, either $|\sum_i(2t_i-1)|>n/2$, and then a strict majority ranks the candidates by one coordinate and Copeland chooses a candidate of largest welfare, or all welfares lie between $n/4$ and $3n/4$.
 
 \subsection*{Formal proof}
-Theorems~\ref{main} and~\ref{two} are formalized in Lean~4 \cite{Lean4} with Mathlib \cite{Mathlib}, in the model of Section~\ref{sec:model}; Section~\ref{sec:lean} gives the formal statements, and Section~\ref{sec:ai} describes the use of AI. The proofs use only the axioms of Lean and Mathlib and no further assumption.
+Theorems~\ref{main} and~\ref{two} are formalized in Lean~4 \cite{Lean4} with Mathlib \cite{Mathlib}, in the model of Section~\ref{sec:model}; Section~\ref{sec:lean} gives the formal statements. The proofs use only the axioms of Lean and Mathlib and no further assumption.
 
 \section{The model}\label{sec:model}
 
@@ -402,10 +403,6 @@ The formalization uses Lean~4 (version 4.37.0) and Mathlib. The model of Section
 \VerbatimInput[fontsize=\footnotesize]{statements.lean}
 
 The theorem \texttt{exists\_rule\_distortion\_le} is Theorem~\ref{main}(i), proved with the good rule, and \texttt{finite\_distortion} follows from it. The first part of \texttt{distortion\_bounds} is Theorem~\ref{main}(ii), proved with the chain rule as the rule, and its second part is Theorem~\ref{lower}; \texttt{le\_strictDistortion} is Theorem~\ref{strictlower}, and \texttt{distortion\_two} is the version of Theorem~\ref{two} that says some rule has distortion at most $3$: its first part is proved with the Copeland rule, for which Lean shows $\SW(k)\le3\,\SW(j)$ in every realization, where $j$ is the winner. The proofs use only the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The Comparator tool checked that the proved theorems have exactly the statements above and use no other axioms. These statements say that some rule meets each upper bound. That the rules are the good rule, the chain rule and the Copeland rule is shown in the proof files, where the good rule is \texttt{goodRule} and the other two are covered by the theorems \texttt{distortion\_chainRule\_le} and \texttt{copeland\_two}; these are not part of the statement file.
-
-\section{The use of AI}\label{sec:ai}
-
-The proofs were found by GPT-6.3 Astra of OpenAI, in separate runs that were told not to use outside sources. One run, asked to argue that no such rule exists, found instead a rule with distortion of order $d^2e^{d}$, and a rule with distortion $3$ in dimension two. Another run found the chain rule, the bound in Theorem~\ref{main}(ii) and the lower bound with ties, and a third sketched the perturbation to strict utilities. The last step, the single rule of Theorem~\ref{main}(i), was sketched by GPT-6.3 Astra; Claude Opus 5.6 of Anthropic sharpened its bound to the one stated and checked the argument on paper. Claude Opus 5.5 of Anthropic checked these proofs, wrote the explicit perturbation of Section~\ref{sec:strict} and the proof for the Copeland rule in Section~\ref{sec:two}, wrote the Lean proofs, and wrote this paper. The Lean statements were written by Astra, except the one for Theorem~\ref{main}(i), which Claude Opus 5.5 wrote, and were audited by Astra and Claude Opus 5.5. This paper follows the Lean proofs.
 
 \begin{thebibliography}{9}
 
