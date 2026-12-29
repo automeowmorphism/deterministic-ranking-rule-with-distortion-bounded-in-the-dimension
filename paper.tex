@@ -1,0 +1,418 @@
+\documentclass[11pt]{amsart}
+\usepackage{amssymb}
+\usepackage[no-math]{fontspec}
+\setmonofont{DejaVuSansMono.ttf}[Scale=0.78]
+\newfontfamily\fallback{STIXTwoMath-Regular.otf}
+\usepackage{newunicodechar}
+\newunicodechar{⬝}{{\fallback ⬝}}
+\newunicodechar{⨆}{{\fallback ⨆}}
+\usepackage{microtype,enumitem,fancyvrb}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks,pdfauthor={}]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\setlist[enumerate,1]{label=\textup{(\roman*)},leftmargin=2.2em}
+\numberwithin{equation}{section}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\SW}{\mathrm{SW}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\sdist}{\operatorname{dist}^{\mathrm{s}}}
+\newcommand{\fav}{\operatorname{fav}}
+\newcommand{\hb}{\operatorname{h}}
+\newcommand{\xor}{\oplus}
+\newcommand{\eps}{\varepsilon}
+
+\title[A deterministic ranking rule for linear utilities]{A deterministic voting rule that sees only rankings and has distortion bounded in the dimension for linear utilities}
+\thanks{The proofs were found by GPT-6.3 Astra of OpenAI, with one bound sharpened by Claude Opus 5.6 of Anthropic, and checked, completed and formalized in Lean by Claude Opus 5.5 of Anthropic, which also wrote this paper. The introduction says what each contributed. The results have not been peer reviewed.}
+\date{December 2026}
+\subjclass[2020]{Primary 91B12; Secondary 91B14, 68T01}
+\keywords{distortion, linear social choice, deterministic voting rules, ordinal preferences}
+
+\begin{document}
+
+\begin{abstract}
+Consider voters and candidates that are points of the standard simplex in $\R^d$, with utilities given by inner products and every voter in the cone spanned by the candidates. We show that there is one deterministic voting rule that sees only the voters' rankings and whose distortion in every dimension $d\ge1$ is at most $\frac43 d(1+\sqrt{4d-3})(d(d+1)2^d-1)$. Ge, Kehne and Vorobeychik asked in 2025 whether distortion bounded by a function of $d$ is possible for such rules; their rule with distortion $O(d^3)$ also uses the candidates' positions. Call a list of voters a chain for a candidate if each of them ranks the candidate at least as high as the favourite of every later one. Our rule chooses a candidate $j$ such that, for every $r\ge1$, at least half of the draws of $r(r+1)2^r-1$ voters contain a chain of $r$ voters for $j$; when there is at least one voter, such a candidate exists. For each fixed $d\ge2$, the rule that chooses a candidate with the most draws of $2^d-1$ voters that contain a chain of $d$ voters for it has distortion at most $\frac43 d(1+\sqrt{4d-3})(2^d-1)$. Conversely, for $d\ge2$ every deterministic rule that sees only rankings has distortion at least $1+d\,2^{d-2}$, already over instances in which no voter is indifferent between two candidates. In dimension two the least distortion is exactly $3$, attained by the Copeland rule. These results are formalized in Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In the study of distortion, voters have cardinal utilities for the candidates, but a voting rule sees only the rankings that these utilities induce. The distortion of a rule is the worst case, over all utilities consistent with the rankings, of the ratio between the best social welfare and the social welfare of the candidate that the rule chooses. Ge, Kehne and Vorobeychik \cite{GKV} began the study of distortion in a linear model, motivated by embeddings in machine learning. There are $n$ voters and $m$ candidates, each a point of the standard simplex
+\[
+\Delta_d=\{x\in\R^d: x_\ell\ge0\text{ for all }\ell,\ \textstyle\sum_\ell x_\ell=1\},
+\]
+the utility of voter $i$ for candidate $j$ is the inner product $u_i(j)=\langle v_i,c_j\rangle$ of their positions, and every voter is a nonnegative linear combination of the candidates, that is, lies in the cone they span \cite[Section~2]{GKV}. Rankings are consistent with utilities, with ties broken arbitrarily.
+
+For deterministic rules, plurality has distortion $\Theta(\min(m,n)\cdot d)$ \cite[Theorem~1]{GKV}, and every deterministic rule has distortion $\Omega(d^2)$ when $m,n\ge d$ \cite[Theorem~2]{GKV}, a bound that Ge, Kehne and Vorobeychik derive from the unit-sum setting of Caragiannis, Nath, Procaccia and Shah. Their maximum coordinate plurality rule has distortion $O(d^3)$ \cite[Theorem~3]{GKV}, but it needs the positions of the candidates: it keeps, for each coordinate, a candidate that is largest in that coordinate, and then takes the plurality winner among them. For randomized rules that see only rankings they show bounds that depend only on $d$, for instance $O(d)$ for the pure stable lottery rule \cite[Theorem~9]{GKV}. In their conclusion they write: ``Since MCP requires access to candidate positions, we leave open whether $d$-dependent distortion is even \emph{possible} for deterministic rules without such access.'' We answer this question.
+
+Write $\dist_d(f)$ for the distortion in dimension $d$ of a deterministic rule $f$, which sees the numbers of voters and candidates and the rankings (Section~\ref{sec:model}). We write $\sdist_d(f)$ for the same worst case taken only over realizations in which no voter is indifferent between two candidates.
+
+\begin{maintheorem}\label{main}
+\leavevmode
+\begin{enumerate}
+\item There is a deterministic rule $f$ that sees only the rankings and has
+\[
+\dist_d(f)\le\tfrac43\,d\,\bigl(1+\sqrt{4d-3}\bigr)\,\bigl(d(d+1)2^d-1\bigr)\qquad\text{for every }d\ge1.
+\]
+\item If $d\ge2$, there is a deterministic rule $f_d$ that sees only the rankings and has $\dist_d(f_d)\le\frac43\,d\,\bigl(1+\sqrt{4d-3}\bigr)\,(2^d-1)$.
+\item If $d\ge2$, every deterministic rule $f$ that sees only the rankings has $\dist_d(f)\ge1+d\,2^{d-2}$ and $\sdist_d(f)\ge1+d\,2^{d-2}$.
+\end{enumerate}
+\end{maintheorem}
+
+The rule in (i) is one rule for all dimensions: it does not depend on $d$, and its distortion is $O(d^{7/2}2^d)$. The rule in (ii) is the chain rule in dimension $d$, which depends on $d$, as the rules of \cite{GKV} may, since there $d$ is fixed. So for $d\ge2$ the infimum of the distortions of deterministic rules that see only rankings lies between $1+d\,2^{d-2}$ and $O(d^{3/2}2^d)$. The lower bound in (iii) grows exponentially, while maximum coordinate plurality, which sees the positions, has distortion $O(d^3)$. So in this model, for deterministic rules, the positions of the candidates are worth an exponential factor. The lower bound holds over realizations with strict utilities, so it does not depend on how ties are broken. In that case our instances give lower bounds on the ratio that tend to $1+d\,2^{d-2}$.
+
+In dimension two we have the exact value.
+
+\begin{maintheorem}\label{two}
+In dimension $2$, the Copeland rule has distortion at most $3$, and every deterministic rule that sees only the rankings has distortion at least $3$.
+\end{maintheorem}
+
+\subsection*{The rule}
+Call a candidate the \emph{favourite} of a voter if the voter ranks it first. A \emph{chain} of length $r$ for a candidate $j$ in a list of voters is a list of $r$ different positions, taken in any order, such that the voter at each chosen position ranks $j$ at least as high as the favourite of the voter at every later chosen position. For $r\ge1$ put $M_r=r(r+1)2^r$. We call a candidate $j$ \emph{good} if for every $r\ge1$, at least half of the $n^{M_r-1}$ lists of $M_r-1$ voters, drawn from the $n$ voters with repetition, contain a chain of length $r$ for $j$. If $n\ge1$, the favourite of some voter is good (Lemma~\ref{goodexists}). The rule of Theorem~\ref{main}(i), which we call the \emph{good rule}, chooses a good candidate. Its definition does not mention $d$. As written, it checks infinitely many values of $r$, and we make no claim about computing it. The \emph{chain rule} in dimension $d$ looks only at chains of length $d$: it looks at all $n^{2^d-1}$ lists of $2^d-1$ voters and chooses a candidate for which the number of lists that contain a chain of length $d$ is largest.
+
+The proofs of Theorem~\ref{main}(i) and~(ii) have two parts. The first is about rankings only (Section~\ref{sec:chains}). In any list of voters, all but at most $2^{r-1}$ positions hold a voter whose favourite has a chain of length $r$ among the other positions. This follows from the inequality $\sum_x2^{-L(x)}\le1$, where $L(x)$ is the length of a longest chain for the favourite of $x$ among the others. Counting pairs of a list and a position, it follows that the winner of the chain rule has a chain of length $d$ in at least half of all lists of $2^d-1$ voters. For lists of $M_r-1$ voters, it follows that at most $n/(r(r+1))$ voters have a favourite with a chain of length $r$ in fewer than half of the lists. There are no such voters when $r>n$, and $\sum_{r=1}^n1/(r(r+1))<1$, so, when $n\ge1$, the favourite of some voter is good. The second part is geometric (Section~\ref{sec:geometry}). The voters of a chain of length $d$ for $j$ together have utility at least $\frac{3}{4d}\cdot\frac{2}{1+\sqrt{4d-3}}$ for $j$. The reason is that the favourite of every voter $v$ puts mass at least $2/(1+\sqrt{4d-3})$ on the coordinates where $v$ is at least $\frac3{4d}$. If the total utility were smaller, each voter of the chain would need a coordinate not used by the earlier ones, and the $d$ voters would cover all $d$ coordinates, which is impossible for a small total utility. Averaging over all lists of length $s$, a candidate with a chain of length $d$ in at least half of them has welfare at least $\frac{3}{4d}\cdot\frac{2}{1+\sqrt{4d-3}}\cdot\frac n{2s}$, which gives both bounds (Section~\ref{sec:upper}).
+
+The lower bound (Section~\ref{sec:lower}) uses one profile of $2^{d-1}$ voters and $2^{d-1}$ candidates, both labelled by the numbers below $2^{d-1}$: voter $y$ ranks the candidates by the binary exclusive or $a\xor y$. Whatever candidate $x$ the rule chooses, we place voter $x$ at the centre of the simplex, candidate $x$ at a vertex of its own, and every other voter and candidate $a$ at the vertex given by the highest bit of $a\xor x$, and $x$ gets welfare $1/d$ while some candidate gets at least $2^{d-2}+1/d$. In this instance some voters are indifferent between candidates. In Section~\ref{sec:strict} we perturb it, using a parameter $0<\delta\le\frac12$, so that all utilities are strict and still realize the profile, and the ratio of welfares is at least a number $R(\delta)$ that tends to $1+d\,2^{d-2}$ as $\delta\to0$. Theorem~\ref{two} is proved in Section~\ref{sec:two}: in dimension two, writing $t_i$ for the first coordinate of voter $i$, either $|\sum_i(2t_i-1)|>n/2$, and then a strict majority ranks the candidates by one coordinate and Copeland chooses a candidate of largest welfare, or all welfares lie between $n/4$ and $3n/4$.
+
+\subsection*{Formal proof and the use of AI}
+Theorems~\ref{main} and~\ref{two} are formalized in Lean~4 \cite{Lean4} with Mathlib \cite{Mathlib}, in the model of Section~\ref{sec:model}; Section~\ref{sec:lean} gives the formal statements. The proofs use only the axioms of Lean and Mathlib and no further assumption.
+
+The proofs were found by GPT-6.3 Astra of OpenAI, in separate runs that were told not to use outside sources. One run, asked to argue that no such rule exists, found instead a rule with distortion of order $d^2e^{d}$, and a rule with distortion $3$ in dimension two. Another run found the chain rule, the bound in Theorem~\ref{main}(ii) and the lower bound with ties, and a third sketched the perturbation to strict utilities. The last step, the single rule of Theorem~\ref{main}(i), was sketched by GPT-6.3 Astra; Claude Opus 5.6 of Anthropic sharpened its bound to the one stated and checked the argument on paper. Claude Opus 5.5 of Anthropic checked these proofs, wrote the explicit perturbation of Section~\ref{sec:strict} and the proof for the Copeland rule in Section~\ref{sec:two}, wrote the Lean proofs, and wrote this paper. The Lean statements were written by Astra, except the one for Theorem~\ref{main}(i), which Claude Opus 5.5 wrote, and were audited by Astra and Claude Opus 5.5. This paper follows the Lean proofs. Before and after the proofs we searched for earlier answers to the question, on arXiv, on the web and in the list of papers citing \cite{GKV}, and found none.
+
+\section{The model}\label{sec:model}
+
+Fix $d\ge1$. An \emph{instance} with $n\ge0$ voters and $m\ge1$ candidates consists of positions $c_1,\dots,c_m\in\Delta_d$ of the candidates, which may coincide, and $v_1,\dots,v_n\in\Delta_d$ of the voters, such that every $v_i$ is a nonnegative linear combination of $c_1,\dots,c_m$. The utility of voter $i$ for candidate $j$ is $u_i(j)=\langle v_i,c_j\rangle$, and the \emph{welfare} of $j$ is $\SW(j)=\sum_iu_i(j)$. Since the coordinates of a point of $\Delta_d$ sum to $1$, a nonnegative combination of points of $\Delta_d$ that lies in $\Delta_d$ has coefficients summing to $1$, so every voter lies in the convex hull of the candidates.
+
+A \emph{profile} gives each voter $i$ a ranking of the candidates, that is, a bijection $\sigma_i$ from the candidates to $\{0,\dots,m-1\}$; voter $i$ ranks $a$ above $b$ if $\sigma_i(a)<\sigma_i(b)$. An instance \emph{realizes} a profile if $u_i(a)\ge u_i(b)$ whenever $\sigma_i(a)<\sigma_i(b)$. So ties in utility may be broken arbitrarily, as in \cite{GKV}. An instance has \emph{strict utilities} if $u_i(a)\ne u_i(b)$ for all voters $i$ and all candidates $a\ne b$.
+
+A \emph{deterministic rule} $f$ assigns to all $n$, $m$ and profiles $\sigma$ of $n$ voters on $m$ candidates a candidate $f(\sigma)$. It does not see the positions. The \emph{distortion} of $f$ in dimension $d$ is
+\[
+\dist_d(f)=\sup\ \frac{\max_k\SW(k)}{\SW(f(\sigma))}\in[0,\infty],
+\]
+where the supremum runs over all $n$, $m$, profiles $\sigma$ and instances in dimension $d$ that realize $\sigma$. A ratio $a/0$ with $a>0$ counts as $\infty$, and $0/0$ as $0$. We write $\sdist_d(f)$ for the supremum over the instances with strict utilities only, so that $\sdist_d(f)\le\dist_d(f)$.
+
+We use two facts about an instance that realizes a profile. First, $u_i(j)\le1$ for all $i$ and $j$, so $\SW(k)\le n$; this holds in every instance. Second, every voter likes its favourite at least as much as its own position:
+\begin{equation}\label{eq:fav}
+\langle v_i,v_i\rangle\le u_i(\fav(i)),
+\end{equation}
+where $\fav(i)$ is the candidate that voter $i$ ranks first. Indeed, writing $v_i=\sum_j\mu_jc_j$ with $\mu_j\ge0$ and $\sum_j\mu_j=1$, we have $\langle v_i,v_i\rangle=\sum_j\mu_ju_i(j)\le u_i(\fav(i))$, because a realization gives the favourite the largest utility. This is the argument of \cite[Lemma~1]{GKV}, which then concludes $u_i(\fav(i))\ge1/d$.
+
+\section{Chains}\label{sec:chains}
+
+This section is about rankings only. Let $X_1,\dots,X_s$ be a list of voters, with repetitions allowed; we call the indices $1,\dots,s$ \emph{positions}.
+
+\begin{definition}
+Let $T$ be a set of positions and $j$ a candidate. A \emph{chain of length $r$ for $j$ in $T$} is a list of $r$ different positions $p_1,\dots,p_r\in T$ such that for all $a<b$ the voter $X_{p_a}$ ranks $j$ at least as high as the favourite of $X_{p_b}$, that is, $\sigma_{X_{p_a}}(j)\le\sigma_{X_{p_a}}(\fav(X_{p_b}))$. For $x\in T$ let $L_T(x)$ be the largest $r$ such that $T\setminus\{x\}$ contains a chain of length $r$ for $\fav(X_x)$.
+\end{definition}
+
+The empty list is a chain of length $0$, and a chain has at most $|T|$ positions, so $L_T(x)$ is well defined. The positions of a chain need not appear in increasing order, and different positions may hold the same voter. A chain in a set is also a chain in every larger set, so $L_{T'}(x)\le L_T(x)$ for $x\in T'\subseteq T$.
+
+\begin{lemma}\label{kraft}
+For every finite set $T$ of positions, $\sum_{x\in T}2^{-L_T(x)}\le1$.
+\end{lemma}
+
+\begin{proof}
+By induction on $|T|$. If $|T|\le1$, the sum is $0$ or $2^0=1$. Let $|T|\ge2$, choose $x\in T$ with $L_T(x)$ largest, and choose $y\in T\setminus\{x\}$ such that the voter $X_x$ ranks $\fav(X_y)$ at least as high as $\fav(X_z)$ for every $z\in T\setminus\{x\}$. Take a chain of length $L_{T\setminus\{x\}}(y)$ for $\fav(X_y)$ in $T\setminus\{x,y\}$, and put $x$ in front of it. By the choice of $y$ this is a chain for $\fav(X_y)$ in $T\setminus\{y\}$, so
+\[
+L_{T\setminus\{x\}}(y)+1\le L_T(y).
+\]
+Write $F(z)=2^{-L_T(z)}$ and $G(z)=2^{-L_{T\setminus\{x\}}(z)}$. Then $F\le G$ on $T\setminus\{x\}$, $2F(y)\le G(y)$, and $F(x)\le F(y)$ by the choice of $x$. Hence
+\[
+\sum_{z\in T}F(z)\le2F(y)+\sum_{z\in T\setminus\{x,y\}}F(z)\le\sum_{z\in T\setminus\{x\}}G(z)\le1,
+\]
+by the induction hypothesis for $T\setminus\{x\}$.
+\end{proof}
+
+\begin{corollary}\label{half}
+Let $r\ge1$ and let $X_1,\dots,X_M$ be a list of voters. For all but at most $2^{r-1}$ positions $p$, the other $M-1$ positions contain a chain of length $r$ for $\fav(X_p)$.
+\end{corollary}
+
+\begin{proof}
+Let $T$ be the set of all positions. By Lemma~\ref{kraft}, at most $2^{r-1}$ positions $x$ have $L_T(x)<r$, since each of them contributes at least $2^{-(r-1)}$ to the sum. A chain of length $L_T(x)\ge r$ contains one of length $r$.
+\end{proof}
+
+\section{Two geometric lemmas}\label{sec:geometry}
+
+Throughout this section $d\ge1$, $\tau=\frac3{4d}$ and $\beta=\frac2{1+\sqrt{4d-3}}$. Note $0<\beta\le1$.
+
+\begin{lemma}\label{mass}
+Let $v,p\in\Delta_d$ with $\langle v,v\rangle\le\langle v,p\rangle$, and let $A=\{\ell: v_\ell\ge\tau\}$. Then $\sum_{\ell\in A}p_\ell\ge\beta$.
+\end{lemma}
+
+\begin{proof}
+Let $b=\sum_{\ell\in A}p_\ell$ and let $h$ be a coordinate where $v$ is largest. Since $v_\ell<\tau$ outside $A$,
+\begin{equation}\label{eq:up}
+\langle v,p\rangle\le v_hb+\tau(1-b).
+\end{equation}
+For a lower bound on $\langle v,v\rangle$, let $q=be_h+(1-b)z$, where $z=(1/d,\dots,1/d)$. For every $\ell$,
+\[
+v_\ell(q_\ell-v_\ell)=\tfrac14(q_\ell-\tfrac1d)^2+\tfrac1d(q_\ell-v_\ell)-\bigl(v_\ell-\tfrac12(q_\ell+\tfrac1d)\bigr)^2\le\tfrac14(q_\ell-\tfrac1d)^2+\tfrac1d(q_\ell-v_\ell).
+\]
+Summing over $\ell$, and using $\sum_\ell q_\ell=\sum_\ell v_\ell=1$, $\langle v,q\rangle=bv_h+(1-b)/d$ and $\sum_\ell(q_\ell-\frac1d)^2=b^2(1-\frac1d)$, we get
+\[
+bv_h+\frac{1-b}d-\langle v,v\rangle\le\frac{b^2}4\Bigl(1-\frac1d\Bigr).
+\]
+Together with $\langle v,v\rangle\le\langle v,p\rangle$ and \eqref{eq:up} this gives $(1-b)(\frac1d-\tau)\le\frac{b^2}4(1-\frac1d)$. Since $\frac1d-\tau=\frac1{4d}$, this says $1-b\le b^2(d-1)$. With $s=\sqrt{4d-3}$ we have $4(d-1)=s^2-1$. If $b<\beta$, then $u=b(1+s)<2$, and multiplying $1-b\le b^2(d-1)$ by $4(1+s)^2$ gives $4(1+s-u)\le u^2(s-1)$, that is $4(1+s)\le u^2(s-1)+4u$. But $u^2(s-1)+4u<4(s-1)+8=4(1+s)$ for $0\le u<2$, a contradiction. So $b\ge\beta$.
+\end{proof}
+
+\begin{lemma}\label{cover}
+Let $w_1,\dots,w_d\ge0$, let $c\in\Delta_d$, and for each $a\le d$ let $A_a$ be a set of coordinates and $P_a\in\R^d$ a vector with nonnegative entries such that $\sum_{\ell\in A_a}(P_a)_\ell\ge\beta$. Suppose that
+\[
+\tau\sum_{\ell\in A_a}(P_b)_\ell\le w_a\quad\text{for all }a<b,\qquad\text{and}\qquad\tau\sum_{\ell\in A_a}c_\ell\le w_a\quad\text{for all }a.
+\]
+Then $\sum_aw_a\ge\tau\beta$.
+\end{lemma}
+
+\begin{proof}
+Suppose $\sum_aw_a<\tau\beta$, and let $B_b=A_1\cup\dots\cup A_{b-1}$. Then $A_b\not\subseteq B_b$ for every $b$: otherwise
+\[
+\beta\le\sum_{\ell\in A_b}(P_b)_\ell\le\sum_{a<b}\sum_{\ell\in A_a}(P_b)_\ell\le\frac1\tau\sum_{a<b}w_a<\beta.
+\]
+So $|B_{b+1}|\ge b$ for all $b\le d$, by induction, and $B_{d+1}$ is the set of all $d$ coordinates. Then $1=\sum_\ell c_\ell\le\sum_a\sum_{\ell\in A_a}c_\ell\le\frac1\tau\sum_aw_a<\beta\le1$, a contradiction.
+\end{proof}
+
+\begin{proposition}\label{chainwelfare}
+In an instance in dimension $d$ that realizes a profile, let $p_1,\dots,p_d$ be a chain of length $d$ for a candidate $j$ in a list of voters $X$. Then the voters $X_{p_1},\dots,X_{p_d}$ have total utility at least $\tau\beta$ for $j$.
+\end{proposition}
+
+\begin{proof}
+Let $w_a$ be the utility of $X_{p_a}$ for $j$, let $A_a=\{\ell:(v_{X_{p_a}})_\ell\ge\tau\}$, and let $P_a$ be the position of $\fav(X_{p_a})$. Lemma~\ref{mass} with \eqref{eq:fav} gives $\sum_{\ell\in A_a}(P_a)_\ell\ge\beta$. For $a<b$, the voter $X_{p_a}$ ranks $j$ at least as high as $\fav(X_{p_b})$, so its utility for $j$ is at least its utility for $\fav(X_{p_b})$, which is at least $\tau\sum_{\ell\in A_a}(P_b)_\ell$. Also $w_a\ge\tau\sum_{\ell\in A_a}(c_j)_\ell$. Lemma~\ref{cover} gives the claim.
+\end{proof}
+
+\section{The upper bound}\label{sec:upper}
+
+Fix $d\ge1$ and let $s=2^d-1$. For a profile of $n$ voters and a candidate $j$, let $N(j)$ be the number of lists $X\in\{1,\dots,n\}^s$ that contain a chain of length $d$ for $j$ (among all $s$ positions). The \emph{chain rule} chooses a candidate $j^*$ with $N(j^*)$ largest, one fixed choice among the maximizers for each profile.
+
+\begin{lemma}\label{score}
+$n^s\le2N(j^*)$.
+\end{lemma}
+
+\begin{proof}
+Count the pairs of a list $X\in\{1,\dots,n\}^{s+1}$ and a position $p$ such that the positions other than $p$ contain a chain of length $d$ for $\fav(X_p)$. By Corollary~\ref{half} with $r=d$ and $M=2^d$, every list has at least $2^d-2^{d-1}=2^{d-1}$ such positions, so there are at least $n^{s+1}2^{d-1}$ pairs. For a fixed position $p$, removing it gives a bijection between lists of length $s+1$ and pairs of a voter $X_p=i$ and a list of length $s$, so there are exactly $\sum_iN(\fav(i))$ pairs with this $p$. Here a chain avoiding $p$ corresponds to a chain in the shortened list, by renumbering the other positions. Hence $n^{s+1}2^{d-1}\le(s+1)\sum_iN(\fav(i))=2^d\sum_iN(\fav(i))\le2^dn\,N(j^*)$. If $n=0$ the claim holds since $s\ge1$; otherwise we divide by $2^{d-1}n$.
+\end{proof}
+
+\begin{theorem}\label{upper}
+For $d\ge1$, the chain rule has $\dist_d\le\frac43\,d\,(1+\sqrt{4d-3})\,(2^d-1)$.
+\end{theorem}
+
+\begin{proof}
+Take an instance that realizes the profile; we may assume $n\ge1$. Summing the utilities for $j^*$ of all drawn voters over all lists gives
+\[
+\sum_{X\in\{1,\dots,n\}^s}\ \sum_{p=1}^su_{X_p}(j^*)=s\,n^{s-1}\SW(j^*),
+\]
+since each voter occurs $n^{s-1}$ times at each position. By Proposition~\ref{chainwelfare}, each of the $N(j^*)$ lists with a chain contributes at least $\tau\beta$, since the positions of the chain are different and all utilities are nonnegative; the other lists contribute at least $0$. With Lemma~\ref{score},
+\[
+\tau\beta\,\frac{n^s}2\le s\,n^{s-1}\SW(j^*),\qquad\text{so}\qquad\SW(j^*)\ge\frac{\tau\beta\,n}{2s}.
+\]
+Since $\SW(k)\le n$ for every candidate $k$, the ratio is at most $2s/(\tau\beta)=\frac43d(1+\sqrt{4d-3})(2^d-1)$.
+\end{proof}
+
+This proves Theorem~\ref{main}(ii). The proof of Theorem~\ref{upper} uses Lemma~\ref{score} only through the inequality $n^s\le2N(j^*)$, for a number $s\ge1$ of drawn voters and chains of length $d$. We now find, for all $r$ at once, a candidate with this property.
+
+For $r\ge1$ let $M_r=r(r+1)2^r$, and for a candidate $j$ let $C_r(j)$ be the number of lists $X\in\{1,\dots,n\}^{M_r-1}$ that contain a chain of length $r$ for $j$. A candidate $j$ is \emph{good} if $n^{M_r-1}\le2C_r(j)$ for every $r\ge1$.
+
+\begin{lemma}\label{goodexists}
+If $n\ge1$, then the favourite of some voter is good.
+\end{lemma}
+
+\begin{proof}
+Fix $r\ge1$, write $M=M_r$ and $s=M-1$, and let $B_r$ be the set of voters $i$ with $2C_r(\fav(i))<n^s$. Count the pairs of a list $X\in\{1,\dots,n\}^M$ and a position $p$ as in the proof of Lemma~\ref{score}, now with chains of length $r$. By Corollary~\ref{half} there are at least $(M-2^{r-1})n^M$ such pairs, and there are exactly $M\sum_iC_r(\fav(i))$ of them. Since $C_r(\fav(i))\le n^s$ for every $i$, and $C_r(\fav(i))<n^s/2$ for $i\in B_r$,
+\[
+(M-2^{r-1})\,n^M\le M\sum_iC_r(\fav(i))\le M\Bigl(n^M-|B_r|\,\frac{n^s}2\Bigr).
+\]
+Hence $|B_r|\,M\le2^rn$, that is, $|B_r|\le n/(r(r+1))$. For $r>n$ this gives $B_r=\emptyset$, and so
+\[
+\Bigl|\bigcup_{r\ge1}B_r\Bigr|\le\sum_{r=1}^n\frac n{r(r+1)}=\frac{n^2}{n+1}<n.
+\]
+So some voter $i$ lies in no $B_r$, and $\fav(i)$ is good.
+\end{proof}
+
+The \emph{good rule} chooses a good candidate if there is one, one fixed choice for each profile, and a fixed candidate otherwise. It does not depend on $d$.
+
+\begin{theorem}\label{uniform}
+For every $d\ge1$, the good rule has $\dist_d\le\frac43\,d\,(1+\sqrt{4d-3})\,\bigl(d(d+1)2^d-1\bigr)$.
+\end{theorem}
+
+\begin{proof}
+Take an instance in dimension $d$ that realizes the profile; we may assume $n\ge1$. By Lemma~\ref{goodexists} the rule chooses a good candidate $j^*$, so $n^s\le2C_d(j^*)$ with $s=M_d-1\ge1$. The proof of Theorem~\ref{upper}, with $C_d(j^*)$ in place of $N(j^*)$, gives $\SW(j^*)\ge\tau\beta\,n/(2s)$, and the ratio is at most $2s/(\tau\beta)=\frac43d(1+\sqrt{4d-3})(d(d+1)2^d-1)$.
+\end{proof}
+
+This proves Theorem~\ref{main}(i).
+
+\section{The lower bound}\label{sec:lower}
+
+Let $d\ge2$ and $k=d-1\ge1$. In this section and the next we index the coordinates of $\Delta_d$ by $0,1,\dots,k$, and write $e_0,\dots,e_k$ for the vertices. Voters and candidates are both labelled by the numbers $0,\dots,2^k-1$, so $n=m=2^k$. For natural numbers we write $a\xor b$ for the bitwise exclusive or, and for $c\ne0$ we write $\hb(c)$ for the highest bit of $c$, that is $2^{\hb(c)}\le c<2^{\hb(c)+1}$.
+
+\begin{definition}
+In the profile $\sigma$, voter $y$ ranks candidate $a$ at position $a\xor y$.
+\end{definition}
+
+For each $y$ the map $a\mapsto a\xor y$ is a bijection of $\{0,\dots,2^k-1\}$, so this is a profile. For $a\ne b$, voter $y$ ranks $a$ above $b$ exactly when $a\xor y<b\xor y$, that is, when $a$ agrees with $y$ at the highest bit where $a$ and $b$ differ.
+
+Let $f$ be a deterministic rule and $x=f(\sigma)$. For a label $c$ let $V(c)=e_k$ if $c=x$, and $V(c)=e_{\hb(c\xor x)}$ otherwise; note $\hb(c\xor x)<k$. Place candidate $c$ at $V(c)$, voter $x$ at the centre $z=(\frac1d,\dots,\frac1d)$, and voter $y\ne x$ at $V(y)$.
+
+\begin{lemma}\label{badinstance}
+This is an instance that realizes $\sigma$. In it, $\SW(x)=1/d$ and $\SW(x\xor2^{k-1})\ge2^{k-1}+1/d$.
+\end{lemma}
+
+\begin{proof}
+For $t<k$ the candidate $x\xor2^t$ is at $e_t$, and $x$ is at $e_k$. So every vertex is a candidate position, every voter $y\ne x$ is at a candidate position, and $z$ is a convex combination of the vertices.
+
+Voter $x$ gives every candidate utility $1/d$. A voter $y\ne x$ gives utility $1$ to the candidates at $V(y)$ and $0$ to the others. Suppose $y$ ranks $a$ above $b$ and $b$ is at $V(y)$; we show that $a$ is at $V(y)$ too. Let $r=\hb(y\xor x)$. Then $b\ne x$ and $\hb(b\xor x)=r$, so $b\xor y<2^r$. Hence $a\xor y<b\xor y<2^r$, and $a\xor x=(a\xor y)\xor(y\xor x)$ has highest bit $r$, so $a$ is at $e_r=V(y)$. So the instance realizes $\sigma$.
+
+Every voter $y\ne x$ is at a vertex $e_t$ with $t<k$, and candidate $x$ is at $e_k$, so only voter $x$, at the centre, contributes to $\SW(x)=1/d$. The candidate $x\xor2^{k-1}$ is at $e_{k-1}$, and so are the $2^{k-1}$ voters $y=x\xor(i+2^{k-1})$ with $0\le i<2^{k-1}$, each with utility $1$. Voter $x$ adds $1/d$.
+\end{proof}
+
+\begin{theorem}\label{lower}
+For $d\ge2$, every deterministic rule $f$ has $\dist_d(f)\ge1+d\,2^{d-2}$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{badinstance} the ratio in this instance is at least $(2^{k-1}+1/d)/(1/d)=1+d\,2^{d-2}$.
+\end{proof}
+
+In this instance voter $x$ is indifferent between all candidates, and every other voter is indifferent between the candidates at the same vertex. The next section removes these ties.
+
+\section{Strict utilities}\label{sec:strict}
+
+We keep $d$, $k$, the profile $\sigma$ and the chosen candidate $x$ of Section~\ref{sec:lower}, and perturb the positions. The perturbed instance has all candidate and voter positions determined by $a\xor x$ and $y\xor x$, and voter $y$ ranks $a$ above $b$ exactly when $(a\xor x)\xor(y\xor x)<(b\xor x)\xor(y\xor x)$. So we first describe positions $P(A)$ and $Q(Y)$ for numbers $A,Y<2^k$, as if $x$ were $0$, and then place candidate $a$ at $P(a\xor x)$ and voter $y$ at $Q(y\xor x)$.
+
+Fix $0<\eps\le1$. Define $P(0)=e_k$ and, for $A\ne0$, recursively
+\[
+P(A)=(1-\eps)\,e_{\hb(A)}+\eps\,P(A\xor2^{\hb(A)}),
+\]
+where $A\xor2^{\hb(A)}<A$ is $A$ with its highest bit cleared. Each $P(A)$ lies in $\Delta_d$. For $v\in\Delta_d$ write $U_v(A)=\langle v,P(A)\rangle$, so that $0\le U_v(A)\le1$, $U_v(0)=v_k$, and
+\begin{equation}\label{eq:U}
+U_v(A)=(1-\eps)v_{\hb(A)}+\eps\,U_v(A\xor2^{\hb(A)})\qquad(A\ne0).
+\end{equation}
+
+\begin{definition}
+Let $g>0$ and $Y<2^k$. A point $v\in\Delta_d$ is \emph{ordered by $Y$ with gap $g$} if for every bit $r<k$ and every coordinate $t$ with $t=k$ or $t<r$: if $Y$ has bit $r$, then $v_t+g\le v_r$, and if $Y$ does not have bit $r$, then $v_r+g\le v_t$.
+\end{definition}
+
+\begin{lemma}\label{compare}
+Let $v$ be ordered by $Y$ with gap $g$, where $\eps<(1-\eps)g$. Let $A\ne B$ be numbers below $2^k$, and let $L=\hb(A\xor B)$. If $Y$ and $A$ agree at bit $L$, then $U_v(B)<U_v(A)$.
+\end{lemma}
+
+\begin{proof}
+By strong induction on $A$, for all $B$ at once. Suppose first that $A,B\ne0$ and $\hb(A)=\hb(B)=h$. Then $L<h$, and $A'=A\xor2^h$, $B'=B\xor2^h$ differ at the same bits as $A$ and $B$, and $A'$ agrees with $A$ at bit $L$. By induction $U_v(B')<U_v(A')$, and by \eqref{eq:U} $U_v(A)-U_v(B)=\eps(U_v(A')-U_v(B'))>0$.
+
+Otherwise the larger of $A$ and $B$ has highest bit $L$, and the smaller one is $0$ or has a smaller highest bit. Let $t$ be $k$ if the smaller one is $0$, and its highest bit otherwise; so $t=k$ or $t<L$. If $A>B$, then $Y$ has bit $L$, so $v_t+g\le v_L$. By \eqref{eq:U} and $0\le U_v\le1$ we have $U_v(A)\ge(1-\eps)v_L$ and $U_v(B)\le(1-\eps)v_t+\eps$, also when $B=0$. Hence $U_v(A)-U_v(B)\ge(1-\eps)g-\eps>0$. If $A<B$, then $Y$ does not have bit $L$, so $v_L+g\le v_t$, and in the same way $U_v(A)\ge(1-\eps)v_t$ and $U_v(B)\le(1-\eps)v_L+\eps$.
+\end{proof}
+
+Now let $0<\delta\le\frac12$, and fix
+\[
+\eps=\frac{\delta}{4(k+1)2^{k+1}}\le\frac\delta4.
+\]
+For $Y<2^k$ define weights $w_k(Y)=2^k$ and, for $\ell<k$, $w_\ell(Y)=2^k+2^\ell$ if $Y$ has bit $\ell$ and $w_\ell(Y)=2^k-2^\ell$ otherwise. They are positive with sum $W(Y)\le(k+1)2^{k+1}$. Let $Q_0(0)=z$ be the centre and $Q_0(Y)=e_{\hb(Y)}$ for $Y\ne0$; these are the voter positions of Section~\ref{sec:lower}. Set
+\[
+Q(Y)=(1-\delta)\,Q_0(Y)+\delta\,\frac{w(Y)}{W(Y)}\in\Delta_d.
+\]
+We use the following bounds, which follow directly from the definitions:
+\begin{enumerate}
+\item\label{q1} $Q(Y)_k\ge\delta/(2(k+1))$;
+\item\label{q2} if $Y\ne0$, then $Q(Y)_{\hb(Y)}\ge1-\delta$ and $Q(Y)_k\le\delta$;
+\item\label{q3} $Q(0)_\ell\ge(1-\delta)/(k+1)$ for every $\ell$, and $Q(Y)_\ell\le Q_0(Y)_\ell+\delta$ for all $Y$ and $\ell$;
+\item\label{q4} $Q(Y)$ is ordered by $Y$ with gap $\delta/W(Y)$.
+\end{enumerate}
+For \ref{q4}, if $Y$ has bit $r$, then $w_r(Y)\ge w_t(Y)+1$ for $t=k$ and for $t<r$, and $Q_0(Y)_r\ge Q_0(Y)_t$ for these $t$, since $Q_0(Y)$ is the centre or the vertex at the highest bit of $Y$. If $Y$ does not have bit $r$, then $w_r(Y)+1\le w_t(Y)$, since $2^r-2^t\ge1$ for $t<r$, and $Q_0(Y)_r\le Q_0(Y)_t$.
+
+\begin{lemma}\label{strictinstance}
+Candidates $a$ at $P(a\xor x)$ and voters $y$ at $Q(y\xor x)$ form an instance with strict utilities that realizes $\sigma$. In it,
+\[
+\SW(x)\le\frac1{k+1}+2^k\delta\qquad\text{and}\qquad\SW(x\xor2^{k-1})\ge(1-\eps)(1-\delta)\Bigl(2^{k-1}+\frac1{k+1}\Bigr),
+\]
+and $\SW(x)>0$.
+\end{lemma}
+
+\begin{proof}
+\emph{The cone.} Let $v=Q(Y)$. For $t<k$ the candidate $x\xor2^t$ is at $P(2^t)=(1-\eps)e_t+\eps e_k$, and $x$ is at $P(0)=e_k$. Then
+\[
+v=\sum_{t<k}\frac{v_t}{1-\eps}\,P(2^t)+\mu\,e_k,\qquad\mu=v_k-\frac\eps{1-\eps}\sum_{t<k}v_t.
+\]
+Since $\eps\le\frac18$ we have $\eps/(1-\eps)\le2\eps$, and $2\eps\le\delta/(2(k+1))$ by the choice of $\eps$. As $\sum_{t<k}v_t\le1$, we get $\mu\ge v_k-\delta/(2(k+1))\ge0$ by \ref{q1}.
+
+\emph{The rankings.} Let $a\ne b$ be candidates, let $Y=y\xor x$, $A=a\xor x$ and $B=b\xor x$, so $A\xor B=a\xor b$, and let $L=\hb(a\xor b)$. If voter $y$ ranks $a$ above $b$, then $a\xor y<b\xor y$, so $y$ and $a$ agree at bit $L$, and hence $Y$ and $A$ do. The gap $g=\delta/W(Y)\ge\delta/((k+1)2^{k+1})=4\eps$ satisfies $(1-\eps)g\ge\frac78\cdot4\eps>\eps$. By \ref{q4} and Lemma~\ref{compare}, $u_y(b)<u_y(a)$. So the instance realizes $\sigma$ with strict inequalities, and since every two different candidates are ranked one above the other, the utilities are strict.
+
+\emph{The welfare of $x$.} Here $u_y(x)=Q(Y)_k$. For $y=x$ this is at most $\frac1{k+1}+\delta$ by \ref{q3}, and for the other $2^k-1$ voters at most $\delta$ by \ref{q2}. It is positive for $y=x$ by \ref{q3}.
+
+\emph{The welfare of $x\xor2^{k-1}$.} It is at $P(2^{k-1})=(1-\eps)e_{k-1}+\eps e_k$, so $u_y(x\xor2^{k-1})\ge(1-\eps)\,Q(Y)_{k-1}$. For the $2^{k-1}$ voters with $Y=i+2^{k-1}$, $i<2^{k-1}$, we have $Q(Y)_{k-1}\ge1-\delta$ by \ref{q2}, and for $y=x$ we have $Q(0)_{k-1}\ge(1-\delta)/(k+1)$ by \ref{q3}.
+\end{proof}
+
+\begin{theorem}\label{strictlower}
+For $d\ge2$, every deterministic rule $f$ has $\sdist_d(f)\ge1+d\,2^{d-2}$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{strictinstance}, for every $0<\delta\le\frac12$,
+\[
+\sdist_d(f)\ge R(\delta)=\frac{(1-\eps)(1-\delta)\bigl(2^{k-1}+\frac1{k+1}\bigr)}{\frac1{k+1}+2^k\delta},
+\]
+with $\eps=\eps(\delta)$ as above. Here we use $\SW(x)>0$. The same formula defines $R(\delta)$ for all real $\delta$ near $0$, with $\eps(0)=0$ and $R(0)=1+(k+1)2^{k-1}$, and $R$ is continuous at $0$ since its denominator is $\frac1{k+1}>0$ there. So as $\delta\to0^+$, $R(\delta)$ tends to $(k+1)2^{k-1}+1=1+d\,2^{d-2}$.
+\end{proof}
+
+This completes the proof of Theorem~\ref{main}.
+
+\section{Dimension two}\label{sec:two}
+
+A candidate $a$ \emph{beats} a candidate $b$ if more than half of the voters rank $a$ above $b$. Two candidates cannot beat each other. The \emph{Copeland score} of $a$ is the number of candidates that $a$ beats, and the Copeland rule chooses a candidate with the largest score, again one fixed choice among the maximizers.
+
+\begin{lemma}\label{copeland}
+Let $g$ be a real function on the candidates, and suppose that a set $P$ of more than $n/2$ voters ranks $a$ above $b$ whenever $g(a)>g(b)$. Then the Copeland winner $j$ maximizes $g$.
+\end{lemma}
+
+\begin{proof}
+Let $k_0$ maximize $g$, and suppose $g(j)<g(k_0)$. Whenever $g(a)>g(b)$, the voters in $P$ rank $a$ above $b$, so $a$ beats $b$. Hence $k_0$ beats $j$, and $k_0$ beats every $b$ that $j$ beats: if $g(b)<g(k_0)$ this holds as just said, and if $g(b)=g(k_0)$, then $b$ beats $j$, which is impossible. Since $j$ does not beat itself, $k_0$ has a larger score than $j$, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{two}]
+In dimension $2$, write $t_i$ for the first coordinate of voter $i$ and $\alpha_j$ for that of candidate $j$. Then
+\[
+u_i(j)=(1-t_i)+\alpha_j(2t_i-1),\qquad\SW(j)=\mathcal A+\alpha_j\mathcal B,
+\]
+with $\mathcal A=\sum_i(1-t_i)$ and $\mathcal B=\sum_i(2t_i-1)$. Let $j$ be the Copeland winner and $k$ any candidate.
+
+If $|\mathcal B|\le n/2$, then $\sum_it_i\in[\frac n4,\frac{3n}4]$, so both $\mathcal A$ and $\mathcal A+\mathcal B=\sum_it_i$ lie in $[\frac n4,\frac{3n}4]$. Each welfare $\SW(j)=(1-\alpha_j)\mathcal A+\alpha_j(\mathcal A+\mathcal B)$ lies between them, so $\SW(k)\le3\,\SW(j)$.
+
+If $\mathcal B>n/2$, then more than $n/2$ voters have $t_i>\frac12$, since $\sum_it_i\le\frac n2+\frac12|\{i:t_i>\frac12\}|$. Such a voter has $u_i(a)>u_i(b)$ whenever $\alpha_a>\alpha_b$, so it ranks $a$ above $b$. By Lemma~\ref{copeland}, $\alpha_j\ge\alpha_k$, and since $\mathcal B\ge0$ we get $\SW(j)\ge\SW(k)$. If $\mathcal B<-n/2$, the same argument with the voters with $t_i<\frac12$ and $g=-\alpha$ gives $\SW(j)\ge\SW(k)$.
+
+So the Copeland rule has distortion at most $3$ in dimension $2$, and Theorem~\ref{lower} with $d=2$ gives the lower bound $3$.
+\end{proof}
+
+\section{Remarks}\label{sec:remarks}
+
+The good rule is one rule for all dimensions. Its definition checks infinitely many values of $r$, and we make no claim about computing it. The chain rule depends on $d$ through the length of the lists and of the chains. Evaluated as stated, it counts lists of $2^d-1$ voters, about $n^{2^d-1}$ of them, so for fixed $d$ the scores can be computed in time polynomial in $n$ and $m$, and choosing the maximizer with the smallest label gives a rule that runs in polynomial time, but the degree grows exponentially with $d$. The formalization makes no statement about running time. The bounds of Theorem~\ref{main}(ii) and~(iii) leave a factor of order $\sqrt d$ between $1+d\,2^{d-2}$ and $O(d^{3/2}2^d)$. The lower bound concerns deterministic rules only; there are randomized rules that see only rankings with distortion $O(d)$ \cite[Theorem~9]{GKV}.
+
+\section{The formal statements}\label{sec:lean}
+
+The formalization uses Lean~4 (version 4.37.0) and Mathlib. The model of Section~\ref{sec:model} is stated with Mathlib's standard simplex \texttt{Convexity.StdSimplex} and the cone \texttt{PointedCone.hull}. Voters are indexed by \texttt{Fin n}. The types \texttt{Profile n m} and \texttt{Instance d n m} allow any number \texttt{m} of candidates, but rules and distortion use \texttt{Fin (m + 1)}, so there is at least one candidate, and Lean's \texttt{m + 1} is the number $m$ of Section~\ref{sec:model}. A rule is a function of the numbers of voters and candidates and of the profile. In \texttt{exists\_rule\_distortion\_le} and \texttt{finite\_distortion} one rule is chosen for all $d$; in the other statements it may be chosen after $d$. Distortion takes values in $[0,\infty]$ (\texttt{ℝ≥0∞}), where division by $0$ gives $\infty$ for a positive numerator and $0$ for $0$. The definitions and statements of the statement file, with the proofs left out, are as follows.
+
+\VerbatimInput[fontsize=\footnotesize]{statements.lean}
+
+The theorem \texttt{exists\_rule\_distortion\_le} is Theorem~\ref{main}(i), proved with the good rule, and \texttt{finite\_distortion} follows from it. The first part of \texttt{distortion\_bounds} is Theorem~\ref{main}(ii), proved with the chain rule as the rule, and its second part is Theorem~\ref{lower}; \texttt{le\_strictDistortion} is Theorem~\ref{strictlower}, and \texttt{distortion\_two} is the version of Theorem~\ref{two} that says some rule has distortion at most $3$: its first part is proved with the Copeland rule, for which Lean shows $\SW(k)\le3\,\SW(j)$ in every realization, where $j$ is the winner. The proofs use only the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The Comparator tool checked that the proved theorems have exactly the statements above and use no other axioms. These statements say that some rule meets each upper bound. That the rules are the good rule, the chain rule and the Copeland rule is shown in the proof files, where the good rule is \texttt{goodRule} and the other two are covered by the theorems \texttt{distortion\_chainRule\_le} and \texttt{copeland\_two}; these are not part of the statement file.
+
+\begin{thebibliography}{9}
+
+\bibitem{GKV}
+L.~Ge, G.~Kehne and Y.~Vorobeychik, \emph{Optimized distortion in linear social choice}, arXiv:2510.20020v1, 2025.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich, \emph{The Lean~4 theorem prover and programming language}, in: Automated Deduction -- CADE~28, Lecture Notes in Comput. Sci.~12699, Springer, 2021, 625--635.
+
+\bibitem{Mathlib}
+The mathlib Community, \emph{The Lean mathematical library}, in: Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), ACM, 2020, 367--381.
+
+\end{thebibliography}
+
+\end{document}

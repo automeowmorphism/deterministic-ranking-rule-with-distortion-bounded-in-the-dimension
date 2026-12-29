@@ -1,0 +1,10 @@
+{
+  "challenge_module": "LinearDistortionChallenge",
+  "solution_module": "LinearDistortion",
+  "theorem_names": ["LinearDistortion.distortion_bounds",
+    "LinearDistortion.distortion_two",
+    "LinearDistortion.finite_distortion",
+    "LinearDistortion.le_strictDistortion",
+    "LinearDistortion.exists_rule_distortion_le"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
